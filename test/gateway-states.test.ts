@@ -1,3 +1,4 @@
+import { beforeEach, describe, it } from 'node:test';
 import * as assert from 'assert';
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import type { ApiSnapshot } from '../src/lib/api-device';

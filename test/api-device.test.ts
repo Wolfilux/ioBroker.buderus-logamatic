@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import * as assert from 'assert';
 import { once } from 'events';
 import * as http from 'http';

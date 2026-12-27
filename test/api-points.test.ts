@@ -1,3 +1,4 @@
+import { describe, it } from 'node:test';
 import * as assert from 'assert';
 import { ApiPoint, ApiSnapshot } from '../src/lib/api-device';
 import { gatewayPoints } from '../src/lib/api-points';

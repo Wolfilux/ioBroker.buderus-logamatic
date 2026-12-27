@@ -1,3 +1,4 @@
+import { describe, it } from 'node:test';
 import * as assert from 'assert';
 import { Protocol3964r } from '../src/lib/protocol';
 import { buildCirculationModeCommand, buildConfigCommand, CONFIG_REGISTERS, REG_WARMWATER } from '../src/lib/commands';

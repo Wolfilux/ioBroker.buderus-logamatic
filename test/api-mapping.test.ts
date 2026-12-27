@@ -1,3 +1,4 @@
+import { describe, it } from 'node:test';
 import * as assert from 'assert';
 import type { ApiPoint, ApiSetting } from '../src/lib/api-device';
 import { apiBindingForState, mapApiIdentity, mapApiStates, supportedApiStateIds } from '../src/lib/api-mapping';

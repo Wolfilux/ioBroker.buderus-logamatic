@@ -15,9 +15,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "compile": "rimraf build && tsc -p tsconfig.build.json",
+    "compile": "node -e \"require('node:fs').rmSync('build', {recursive: true, force: true})\" && tsc -p tsconfig.build.json",
     "watch": "tsc -p tsconfig.build.json --watch",
-    "test": "mocha --require ts-node/register \"test/**/*.test.ts\" --exit"
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/test/*.test.js"
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.0.4"
@@ -26,11 +26,7 @@
     "serialport": "^12.0.0"
   },
   "devDependencies": {
-    "@types/mocha": "^10.0.6",
     "@types/node": "^20.11.0",
-    "mocha": "^10.3.0",
-    "rimraf": "^5.0.5",
-    "ts-node": "^10.9.2",
     "typescript": "^5.3.3"
   },
   "engines": {
