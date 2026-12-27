@@ -1,0 +1,49 @@
+name: Test adapter
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - name: Verify the JavaScript shipped to ioBroker
+        run: |
+          npm run compile
+          git diff --exit-code -- build
+          test -z "$(git ls-files --others --exclude-standard -- build)"
+      - name: Install the public GitHub commit in a clean directory
+        if: github.event_name == 'push'
+        run: |
+          mkdir "$RUNNER_TEMP/adapter-install"
+          cd "$RUNNER_TEMP/adapter-install"
+          npm init -y >/dev/null
+          npm install --omit=dev --no-audit --no-fund "$GITHUB_REPOSITORY#$GITHUB_SHA"
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const name = 'iobroker.buderus-logamatic';
+          const pkg = require(name + '/package.json');
+          const io = require(name + '/io-package.json');
+          assert.equal(pkg.version, require(process.env.GITHUB_WORKSPACE + '/package.json').version);
+          assert.equal(io.common.version, pkg.version);
+          assert.equal(io.common.name, 'buderus-logamatic');
+          assert.equal(io.common.main, pkg.main);
+          assert.ok(fs.existsSync(require.resolve(name)));
+          require(name + '/admin/jsonConfig.json');
+          JS

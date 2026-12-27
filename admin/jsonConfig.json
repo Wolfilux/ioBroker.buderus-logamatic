@@ -1,0 +1,246 @@
+{
+  "i18n": true,
+  "type": "tabs",
+  "items": {
+    "tabConnection": {
+      "type": "panel",
+      "label": "Connection",
+      "items": {
+        "connectionType": {
+          "type": "select",
+          "label": "Connection type",
+          "options": [
+            { "label": "RS232 server (TCP socket)", "value": "tcp" },
+            { "label": "Serial port", "value": "serial" },
+            { "label": "Gateway HTTP API", "value": "api" }
+          ],
+          "sm": 12
+        },
+        "apiUrl": {
+          "type": "text",
+          "label": "Gateway API URL",
+          "placeholder": "https://gateway.example.org",
+          "help": "Enter the gateway origin, optionally followed by /api/v1.",
+          "sm": 8,
+          "hidden": "data.connectionType !== 'api'"
+        },
+        "apiToken": {
+          "type": "password",
+          "label": "Gateway API token",
+          "repeat": false,
+          "help": "Enter the token without the Bearer prefix.",
+          "sm": 8,
+          "hidden": "data.connectionType !== 'api'"
+        },
+        "_tcpHeader": {
+          "type": "header",
+          "text": "TCP Connection Settings",
+          "size": 4,
+          "hidden": "data.connectionType !== 'tcp'"
+        },
+        "tcpHost": {
+          "type": "text",
+          "label": "Host / IP Address",
+          "placeholder": "192.0.2.10",
+          "sm": 8,
+          "hidden": "data.connectionType !== 'tcp'"
+        },
+        "tcpPort": {
+          "type": "number",
+          "label": "Port",
+          "min": 1,
+          "max": 65535,
+          "sm": 4,
+          "hidden": "data.connectionType !== 'tcp'"
+        },
+        "_serialHeader": {
+          "type": "header",
+          "text": "Serial Port Settings",
+          "size": 4,
+          "hidden": "data.connectionType !== 'serial'"
+        },
+        "serialDevice": {
+          "type": "text",
+          "label": "Device path",
+          "placeholder": "/dev/ttyS1",
+          "sm": 8,
+          "hidden": "data.connectionType !== 'serial'"
+        },
+        "baudrate": {
+          "type": "select",
+          "label": "Baud rate",
+          "options": [
+            { "label": "9600", "value": 9600 },
+            { "label": "19200", "value": 19200 },
+            { "label": "38400", "value": 38400 }
+          ],
+          "sm": 4,
+          "hidden": "data.connectionType !== 'serial'"
+        }
+      }
+    },
+    "tabCircuits": {
+      "type": "panel",
+      "label": "Heating Circuits",
+      "items": {
+        "_circuitsInfo": {
+          "type": "staticText",
+          "text": "Select which heating circuits (HK) are present in your Logamatic controller. Each enabled circuit creates a set of monitor and control states.",
+          "sm": 12
+        },
+        "hk1": {
+          "type": "checkbox",
+          "label": "HK1 - Heating circuit 1",
+          "sm": 6
+        },
+        "hk2": {
+          "type": "checkbox",
+          "label": "HK2 - Heating circuit 2",
+          "sm": 6
+        },
+        "hk3": {
+          "type": "checkbox",
+          "label": "HK3 - Heating circuit 3",
+          "sm": 6
+        },
+        "hk4": {
+          "type": "checkbox",
+          "label": "HK4 - Heating circuit 4",
+          "sm": 6
+        },
+        "hk5": {
+          "type": "checkbox",
+          "label": "HK5 - Heating circuit 5",
+          "sm": 6
+        },
+        "hk6": {
+          "type": "checkbox",
+          "label": "HK6 - Heating circuit 6",
+          "sm": 6
+        },
+        "hk7": {
+          "type": "checkbox",
+          "label": "HK7 - Heating circuit 7",
+          "sm": 6
+        },
+        "hk8": {
+          "type": "checkbox",
+          "label": "HK8 - Heating circuit 8",
+          "sm": 6
+        },
+        "hk9": {
+          "type": "checkbox",
+          "label": "HK9 - Heating circuit 9",
+          "sm": 6
+        }
+      }
+    },
+    "tabPolling": {
+      "type": "panel",
+      "label": "Polling",
+      "items": {
+        "pollingInterval": {
+          "type": "number",
+          "label": "Polling interval (seconds)",
+          "min": 10,
+          "max": 3600,
+          "step": 10,
+          "sm": 6,
+          "help": "How often to read data from the Logamatic controller"
+        }
+      }
+    },
+    "tabProtocol": {
+      "type": "panel",
+      "label": "Protocol (Advanced)",
+      "hidden": "data.connectionType === 'api'",
+      "items": {
+        "_protocolInfo": {
+          "type": "staticText",
+          "text": "These settings control the 3964r serial protocol timing. Default values work for most installations.",
+          "sm": 12
+        },
+        "protocolMode": {
+          "type": "select",
+          "label": "Protocol mode",
+          "options": [
+            { "label": "3964r (with BCC checksum)", "value": "3964r" },
+            { "label": "3964 (without BCC)", "value": "3964" }
+          ],
+          "sm": 6
+        },
+        "protocolPriority": {
+          "type": "select",
+          "label": "Priority",
+          "options": [
+            { "label": "High (assert on conflict)", "value": "high" },
+            { "label": "Low (yield on conflict)", "value": "low" }
+          ],
+          "sm": 6
+        },
+        "qvz": {
+          "type": "number",
+          "label": "QVZ - Ack delay (s)",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1,
+          "sm": 4
+        },
+        "zvz": {
+          "type": "number",
+          "label": "ZVZ - Char delay (s)",
+          "min": 0.05,
+          "max": 2,
+          "step": 0.01,
+          "sm": 4
+        },
+        "bwz": {
+          "type": "number",
+          "label": "BWZ - Block wait (s)",
+          "min": 1,
+          "max": 20,
+          "step": 0.5,
+          "sm": 4
+        },
+        "cwz": {
+          "type": "number",
+          "label": "CWZ - Connect wait (s)",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "sm": 4
+        },
+        "spz": {
+          "type": "number",
+          "label": "SPZ - Send pause (s)",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "sm": 4
+        },
+        "slp": {
+          "type": "number",
+          "label": "SLP - DLE delay (s)",
+          "min": 0.01,
+          "max": 2,
+          "step": 0.01,
+          "sm": 4
+        },
+        "maxSendRetries": {
+          "type": "number",
+          "label": "Max send retries",
+          "min": 1,
+          "max": 20,
+          "sm": 6
+        },
+        "maxConnectRetries": {
+          "type": "number",
+          "label": "Max connect retries",
+          "min": 1,
+          "max": 20,
+          "sm": 6
+        }
+      }
+    }
+  }
+}

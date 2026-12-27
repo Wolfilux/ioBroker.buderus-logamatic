@@ -1,0 +1,47 @@
+{
+  "name": "iobroker.buderus-logamatic",
+  "version": "0.3.1",
+  "description": "Buderus Logamatic adapter for ioBroker with 3964r and gateway API support",
+  "author": {
+    "name": "Wolfilux"
+  },
+  "license": "MIT",
+  "main": "build/main.js",
+  "files": [
+    "admin/",
+    "docs/",
+    "build/",
+    "io-package.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "compile": "rimraf build && tsc -p tsconfig.build.json",
+    "watch": "tsc -p tsconfig.build.json --watch",
+    "test": "mocha --require ts-node/register \"test/**/*.test.ts\" --exit"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.0.4"
+  },
+  "optionalDependencies": {
+    "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.11.0",
+    "mocha": "^10.3.0",
+    "rimraf": "^5.0.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wolfilux/ioBroker.buderus-logamatic.git"
+  },
+  "homepage": "https://github.com/Wolfilux/ioBroker.buderus-logamatic#readme",
+  "bugs": {
+    "url": "https://github.com/Wolfilux/ioBroker.buderus-logamatic/issues"
+  }
+}

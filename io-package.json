@@ -1,0 +1,89 @@
+{
+  "common": {
+    "name": "buderus-logamatic",
+    "version": "0.3.1",
+    "readme": "https://github.com/Wolfilux/ioBroker.buderus-logamatic/blob/main/README.md",
+    "title": "Buderus Logamatic",
+    "titleLang": {
+      "en": "Buderus Logamatic Heating Controller",
+      "de": "Buderus Logamatic Heizungssteuerung"
+    },
+    "desc": {
+      "en": "Interface for Buderus Logamatic heating controllers via the 3964r protocol or gateway HTTP API",
+      "de": "Schnittstelle für Buderus Logamatic Heizungssteuerungen über das 3964r-Protokoll oder die HTTP-API des Gateways"
+    },
+    "authors": ["Wolfilux"],
+    "license": "MIT",
+    "platform": "Javascript/Node.js",
+    "main": "build/main.js",
+    "mode": "daemon",
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "type": "climate-control",
+    "keywords": ["buderus", "logamatic", "heating", "3964r", "serial"],
+    "loglevel": "info",
+    "adminUI": {
+      "config": "json"
+    },
+    "messagebox": false,
+    "supportCustoms": false,
+    "dependencies": [
+      { "js-controller": ">=5.0.0" }
+    ]
+  },
+  "encryptedNative": ["apiToken"],
+  "protectedNative": ["apiToken"],
+  "native": {
+    "connectionType": "tcp",
+    "apiUrl": "",
+    "apiToken": "",
+    "tcpHost": "",
+    "tcpPort": 100,
+    "serialDevice": "/dev/ttyS1",
+    "baudrate": 9600,
+    "pollingInterval": 60,
+    "protocolMode": "3964r",
+    "protocolPriority": "high",
+    "qvz": 2.0,
+    "zvz": 0.22,
+    "bwz": 4.0,
+    "cwz": 3.0,
+    "spz": 0.5,
+    "slp": 0.1,
+    "maxSendRetries": 6,
+    "maxConnectRetries": 6,
+    "hk1": true,
+    "hk2": false,
+    "hk3": false,
+    "hk4": false,
+    "hk5": false,
+    "hk6": false,
+    "hk7": false,
+    "hk8": false,
+    "hk9": false
+  },
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": { "name": "Adapter info" },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "name": "Connection status",
+        "type": "boolean",
+        "role": "indicator.connected",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
+}
