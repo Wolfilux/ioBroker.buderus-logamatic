@@ -91,6 +91,7 @@ class GatewayStates {
         const metrics = catalog.metrics.map(p => ({ ...p, value: metricsById.get(JSON.stringify([p.circuit_id ?? null, p.key]))?.value }));
         const settings = catalog.settings.map(p => ({ ...p, value: settingsByKey.get(p.key)?.value }));
         const values = { ...(0, api_mapping_1.mapApiStates)(metrics, settings, this.circuits, identity?.model), ...identityStates };
+        const diagnostics = (0, api_mapping_1.diagnosticValues)(overview);
         const writes = new Map();
         const ids = new Set();
         const metadata = new Map();
@@ -121,6 +122,12 @@ class GatewayStates {
                 }
                 if (writes.has(id) !== this.writes.has(id))
                     await this.adapter.extendObjectAsync(id, { common: { write: writes.has(id) } });
+            }
+            // Typed API values and missing readings take priority. Diagnostics
+            // can fill only read-only IDs and never create a write permission.
+            if (!caps.has(id) && !def.common.write && diagnostics[id] !== undefined) {
+                values[id] = diagnostics[id];
+                caps.add(id);
             }
             if (!caps.has(id))
                 continue;

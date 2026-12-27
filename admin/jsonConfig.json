@@ -32,6 +32,34 @@
           "sm": 8,
           "hidden": "data.connectionType !== 'api'"
         },
+        "_testGateway": {
+          "type": "sendTo",
+          "command": "testGateway",
+          "data": {},
+          "label": {
+            "de": "Gespeicherte API-Verbindung testen",
+            "en": "Test saved API connection"
+          },
+          "help": {
+            "de": "Änderungen zuerst speichern und die Instanz starten. Der Test liest nur Daten.",
+            "en": "Save changes and start the instance first. This test only reads data."
+          },
+          "result": {
+            "readOnly": { "de": "Regler verbunden. Token mit Lesezugriff.", "en": "Controller connected. Read-only token." },
+            "control": { "de": "Regler verbunden. Token mit Steuerzugriff. Die Freigaben des Reglers gelten weiterhin.", "en": "Controller connected. Control token. Gateway permissions still apply." }
+          },
+          "error": {
+            "invalidConfig": { "de": "API-Modus, URL und Token prüfen und speichern.", "en": "Check and save the API mode, URL and token." },
+            "offline": { "de": "API erreichbar. Der Regler ist offline.", "en": "API reachable. The controller is offline." },
+            "unauthorized": { "de": "API-Zugriff verweigert. Gespeicherten Token prüfen.", "en": "API access denied. Check the saved token." },
+            "incompatible": { "de": "Unerwartete API-Antwort. URL und Bridge-Version prüfen.", "en": "Unexpected API response. Check URL and bridge version." },
+            "unreachable": { "de": "API-Abruf fehlgeschlagen. Adresse, Netzwerk und TLS-Zertifikat prüfen.", "en": "API request failed. Check address, network and TLS certificate." }
+          },
+          "showProcess": true,
+          "timeout": 25000,
+          "sm": 12,
+          "hidden": "data.connectionType !== 'api'"
+        },
         "_tcpHeader": {
           "type": "header",
           "text": "TCP Connection Settings",

@@ -1,7 +1,13 @@
 {
   "common": {
     "name": "buderus-logamatic",
-    "version": "0.3.2",
+    "version": "0.3.3",
+    "news": {
+      "0.3.3": {
+        "en": "Test the saved API connection in Admin, read additional gateway diagnostics and wait up to 120 seconds for write confirmation.",
+        "de": "Gespeicherte API-Verbindung in Admin testen, zusätzliche Diagnosedaten auslesen und bis zu 120 Sekunden auf die Schreibbestätigung warten."
+      }
+    },
     "icon": "buderus-logamatic.png",
     "extIcon": "https://raw.githubusercontent.com/Wolfilux/ioBroker.buderus-logamatic/main/admin/buderus-logamatic.png",
     "readme": "https://github.com/Wolfilux/ioBroker.buderus-logamatic/blob/main/README.md",
@@ -29,7 +35,7 @@
     "adminUI": {
       "config": "json"
     },
-    "messagebox": false,
+    "messagebox": true,
     "supportCustoms": false,
     "dependencies": [
       { "js-controller": ">=5.0.0" }

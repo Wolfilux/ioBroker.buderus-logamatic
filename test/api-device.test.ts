@@ -89,6 +89,42 @@ describe('ApiDevice', () => {
         assert.deepStrictEqual(channels, ['connected', 'disconnected']);
     });
 
+    it('tests both authenticated reads without a write, poll timer or change to the running device', async () => {
+        catalog.control_access = false;
+        const test = () => ApiDevice.testConnection(gatewayUrl, 'fixture-token');
+        assert.deepStrictEqual(await test(), { result: 'readOnly' });
+        assert.deepStrictEqual(requests.map(r => r.url), [catalogPath, overviewPath]);
+        catalog.control_access = true;
+        assert.deepStrictEqual(await test(), { result: 'control' });
+        overview.connected = false;
+        assert.deepStrictEqual(await test(), { error: 'offline' });
+        assert.ok(requests.every(r => r.method === 'GET' && r.authorization === 'Bearer fixture-token'));
+    });
+
+    it('returns only safe connection test results for invalid URLs, tokens and incompatible gateways', async () => {
+        const denied = await server((_req, res) => sendJson(res, { detail: 'private' }, 401));
+        assert.deepStrictEqual(await ApiDevice.testConnection(denied, 'secret'), { error: 'unauthorized' });
+        assert.deepStrictEqual(await ApiDevice.testConnection(gatewayUrl, ''), { error: 'invalidConfig' });
+        assert.deepStrictEqual(await ApiDevice.testConnection('ftp://invalid', 'secret'), { error: 'invalidConfig' });
+        const incompatible = await server((_req, res) => sendJson(res, { secret: 'private' }));
+        assert.deepStrictEqual(await ApiDevice.testConnection(incompatible, 'secret'), { error: 'incompatible' });
+    });
+
+    it('waits for a slow controller readback past the GET deadline without repeating the write', async () => {
+        onWrite = res => {
+            setTimeout(() => {
+                overview.settings[0].value = 'day';
+                overview.settings[0].revision = 4;
+                sendJson(res, { status: 'confirmed' });
+            }, 10_300);
+        };
+        await device.start();
+        const snapshot = await write('circulation.mode', 'day');
+        assert.strictEqual(snapshot.overview.settings[0].value, 'day');
+        assert.strictEqual(requests.filter(r => r.method === 'PATCH').length, 1);
+        assert.deepStrictEqual(messages, []);
+    });
+
     it('reads back without writing when the caller supplied a stale published revision', async () => {
         await device.start();
         const received = once(device, 'snapshot');
@@ -156,7 +192,9 @@ describe('ApiDevice', () => {
         onWrite = res => res.writeHead(307, { Location: external + '/receive' }).end();
         await write('circulation.mode', 'day');
         assert.strictEqual(externalCount, 0);
-        assert.ok(messages.some(m => m.includes('Gateway write rejected')));
+        assert.ok(messages.some(m => m.includes('Gateway write not confirmed')));
+        assert.strictEqual(requests.filter(r => r.method === 'PATCH').length, 1);
+        assert.ok(messages.every(m => !m.includes('fixture-token')));
     });
 
     it('validates number ranges, steps and schedule entries before sending changes', async () => {

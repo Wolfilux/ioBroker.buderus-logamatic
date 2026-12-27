@@ -1,5 +1,15 @@
 import { EventEmitter } from 'events';
 
+const READ_TIMEOUT_MS = 10_000;
+// PATCH and PUT finish only after the bridge has compared and reread the controller.
+const WRITE_TIMEOUT_MS = 120_000;
+
+class InvalidGatewayResponse extends Error {}
+
+class HttpError extends Error {
+    constructor(readonly status: number) { super(`HTTP ${status}`); }
+}
+
 export interface ApiPoint {
     key: string;
     label?: string;
@@ -28,7 +38,9 @@ export interface ApiSetting extends ApiPoint {
 export interface ApiOverview {
     connected: boolean;
     updated_at?: string | null;
-    controller?: { identity?: { model?: string; version?: unknown; slots?: unknown } | null };
+    controller?: { identity?: { model?: string; version?: unknown; slots?: unknown;
+        address?: number; monitor_stride?: number } | null };
+    monitor_frames?: string[];
     mode?: string;
     metrics: ApiPoint[];
     settings: ApiSetting[];
@@ -171,6 +183,26 @@ export class ApiDevice extends EventEmitter {
         this.intervalMs = Math.max(1000, (Number.isFinite(pollingInterval) ? pollingInterval : 60) * 1000);
     }
 
+    /** One-shot Admin check. Isolate cancellation and leave the running poll/write queue untouched. */
+    static async testConnection(url: string, token: string): Promise<{ result: string } | { error: string }> {
+        let probe: ApiDevice;
+        try {
+            probe = new ApiDevice(url, token, 60, () => {});
+        } catch {
+            return { error: 'invalidConfig' };
+        }
+        try {
+            const catalog = await probe.readCatalog();
+            const overview = await probe.readOverview();
+            if (!catalog.connected || !overview.connected) return { error: 'offline' };
+            return { result: catalog.control_access ? 'control' : 'readOnly' };
+        } catch (error) {
+            if (error instanceof HttpError && [401, 403].includes(error.status)) return { error: 'unauthorized' };
+            if (error instanceof InvalidGatewayResponse) return { error: 'incompatible' };
+            return { error: 'unreachable' };
+        }
+    }
+
     async start(): Promise<void> {
         if (this.active) return;
         this.active = true;
@@ -207,7 +239,7 @@ export class ApiDevice extends EventEmitter {
             try {
                 await this.write(key, value, revision);
             } catch (error) {
-                if (this.active) this.log('warn', `Gateway write rejected: ${this.message(error)}`);
+                if (this.active) this.log('warn', `Gateway write not confirmed: ${this.message(error)}`);
             }
             // Even a timeout or 409 needs a readback, never a repeated write.
             if (this.active) await this.poll();
@@ -220,14 +252,24 @@ export class ApiDevice extends EventEmitter {
         });
     }
 
+    private async readCatalog(): Promise<ApiCatalog> {
+        const catalog = await this.request('/api/v1/datapoints');
+        if (!isCatalog(catalog)) throw new InvalidGatewayResponse('Invalid datapoints response');
+        return catalog;
+    }
+
+    private async readOverview(): Promise<ApiOverview> {
+        const overview = await this.request('/api/v1/overview');
+        if (!isOverview(overview)) throw new InvalidGatewayResponse('Invalid overview response');
+        return overview;
+    }
+
     private async poll(): Promise<void> {
         if (!this.active) return;
         try {
-            const catalog = await this.request('/api/v1/datapoints');
-            if (!isCatalog(catalog)) throw new Error('Invalid datapoints response');
+            const catalog = await this.readCatalog();
             if (!this.active) return;
-            const overview = await this.request('/api/v1/overview');
-            if (!isOverview(overview)) throw new Error('Invalid overview response');
+            const overview = await this.readOverview();
             if (!this.active) return;
             this.snapshot = { catalog, overview };
             this.setConnected(catalog.connected && overview.connected);
@@ -257,7 +299,7 @@ export class ApiDevice extends EventEmitter {
     private async request(path: string, method = 'GET', body?: JsonObject): Promise<unknown> {
         const controller = new AbortController();
         this.requestController = controller;
-        const timeout = setTimeout(() => controller.abort(), 10000);
+        const timeout = setTimeout(() => controller.abort(), method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
         try {
             const headers: Record<string, string> = { Authorization: `Bearer ${this.apiToken}`, Accept: 'application/json' };
             if (body) headers['Content-Type'] = 'application/json';
@@ -266,10 +308,10 @@ export class ApiDevice extends EventEmitter {
             }).catch(() => { throw new Error('Gateway request failed or timed out'); });
             if (!response.ok) {
                 void response.body?.cancel().catch(() => {});
-                throw new Error(`HTTP ${response.status}`);
+                throw new HttpError(response.status);
             }
             if (response.status === 204) return null;
-            try { return await response.json(); } catch { throw new Error('Invalid JSON response'); }
+            try { return await response.json(); } catch { throw new InvalidGatewayResponse('Invalid JSON response'); }
         } finally {
             clearTimeout(timeout);
             this.requestController = undefined;
