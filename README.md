@@ -1,4 +1,4 @@
-# ioBroker.buderus-logamatic
+# <img src="admin/buderus-logamatic.png" width="56" height="56" alt="" valign="middle"> ioBroker.buderus-logamatic
 
 Native ioBroker adapter for **Buderus Logamatic** heating controllers. Connect through a gateway's HTTP API or speak the 3964r serial protocol (DIN 66003) over a TCP socket or physical serial port.
 

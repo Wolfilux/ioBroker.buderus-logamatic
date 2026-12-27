@@ -33,7 +33,10 @@ jobs:
           mkdir "$RUNNER_TEMP/adapter-install"
           cd "$RUNNER_TEMP/adapter-install"
           npm init -y >/dev/null
-          npm install --omit=dev --no-audit --no-fund "$GITHUB_REPOSITORY#$GITHUB_SHA"
+          npm install --omit=dev --no-fund "$GITHUB_REPOSITORY#$GITHUB_SHA"
+          for item in build admin io-package.json; do
+            diff -r "$GITHUB_WORKSPACE/$item" "node_modules/iobroker.buderus-logamatic/$item"
+          done
           node <<'JS'
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
@@ -46,4 +49,8 @@ jobs:
           assert.equal(io.common.main, pkg.main);
           assert.ok(fs.existsSync(require.resolve(name)));
           require(name + '/admin/jsonConfig.json');
+          const icon = fs.readFileSync(require.resolve(name + '/admin/' + io.common.icon));
+          assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+          assert.equal(icon.readUInt32BE(16), icon.readUInt32BE(20));
+          assert.ok(io.common.extIcon.endsWith('/admin/' + io.common.icon));
           JS

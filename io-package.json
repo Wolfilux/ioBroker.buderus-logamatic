@@ -1,7 +1,9 @@
 {
   "common": {
     "name": "buderus-logamatic",
-    "version": "0.3.1",
+    "version": "0.3.2",
+    "icon": "buderus-logamatic.png",
+    "extIcon": "https://raw.githubusercontent.com/Wolfilux/ioBroker.buderus-logamatic/main/admin/buderus-logamatic.png",
     "readme": "https://github.com/Wolfilux/ioBroker.buderus-logamatic/blob/main/README.md",
     "title": "Buderus Logamatic",
     "titleLang": {
