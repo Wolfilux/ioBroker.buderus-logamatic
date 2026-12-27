@@ -1,0 +1,1 @@
+# ioBroker.buderus-logamatic
