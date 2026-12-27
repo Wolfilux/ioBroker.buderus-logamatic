@@ -1,6 +1,38 @@
-import type { ApiPoint, ApiSetting } from './api-device';
+import type { ApiOverview, ApiPoint, ApiSetting } from './api-device';
 import type { ParsedValues } from '../types';
-import { moduleName } from './parser';
+import { moduleName, parseTelegrams } from './parser';
+
+/** Reuse the direct parser for the bridge's optional, read-only monitor blocks. */
+export function diagnosticValues(overview: ApiOverview): ParsedValues {
+    const identity = overview.controller?.identity;
+    const address = identity?.address;
+    const stride = identity?.monitor_stride;
+    const blocks = overview.monitor_frames;
+    if (address === undefined || !Number.isInteger(address) || address < 0 || address > 15 ||
+        (stride !== 6 && stride !== 7) || !Array.isArray(blocks) || !blocks.length || blocks.length > 258) return {};
+    const offsets = new Set<number>();
+    const lines: string[] = [];
+    for (const raw of blocks) {
+        if (typeof raw !== 'string' || raw.length !== 20 ||
+            !/^ab[0-9a-f]{2}(?:84|87|88|89|8f|9b)[0-9a-f]{14}$/i.test(raw)) return {};
+        const block = Buffer.from(raw, 'hex');
+        if (block[1] !== address || block[3] % stride !== 0) return {};
+        // The direct parser indexes contiguous bytes, including on seven-stride controllers.
+        block[3] = block[3] / stride * 6;
+        const offset = block.readUInt16BE(2);
+        if (offsets.has(offset)) return {};
+        offsets.add(offset);
+        lines.push(block.toString('hex'));
+    }
+    const values = parseTelegrams(lines, []) ?? {};
+    // Do not infer zero faults from an incomplete error log.
+    if (![0, 6, 12, 18, 24, 30, 36].every(i => offsets.has(0x8700 + i))) {
+        for (const field of ['rawHex', 'nonZeroCodes', 'activeCount', 'activeMessages']) {
+            delete values['errorProtocol.' + field];
+        }
+    }
+    return values;
+}
 
 type StateValue = ParsedValues[string];
 type Convert = (value: unknown) => StateValue | undefined;

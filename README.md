@@ -115,6 +115,10 @@ In API mode the gateway owns the serial link. If your gateway also offers a lega
 
 ### Gateway API access and controls
 
+Save the URL and token, start the instance, then click **Test saved API connection** in **Connection**. The test checks both authenticated read endpoints and reports the token scope or a connection error. It uses the running instance's saved settings. It never writes to the controller.
+
+To try HTTPS alongside a working TCP instance, create a second instance with its own read-only token. Select **Gateway HTTP API** and use the gateway's HTTPS origin. On a 4211, enable **HK5** for HK0. Compare readings under the two separate instance numbers and inspect `info.apiMissingStates` before migrating scripts. Keep automations attached to one instance during the trial.
+
 Create a gateway token with scope `read` for monitoring or `control` for writes. The gateway lists its supported measurements and settings in `GET /api/v1/datapoints` and returns their current values in `GET /api/v1/overview`. A write requires both `control_access` and a `writable` setting. Each setting update carries the current setting revision as `expected_revision`. A `409 Conflict` means the gateway has a newer value. Read it again before submitting another change.
 
 The adapter publishes all advertised fields under `api.metrics` and `api.settings`. Weekly schedules use JSON arrays. Existing ioBroker state IDs also receive values where the gateway supplies the same reading. In API mode `info.apiMissingStates` lists direct controller state IDs without an equivalent. Those states have a null value and unavailable quality. [API coverage](docs/api-coverage.md)
@@ -218,6 +222,14 @@ npm run compile
 ```
 
 The TypeScript sources live in `src/`. Commit the matching JavaScript in `build/` whenever you change them. This lets ioBroker install the adapter directly from GitHub without running a compiler. To check a clean checkout, run `npm run compile` and confirm that `git status --short -- build` is empty.
+
+## Changelog
+
+### 0.3.3
+
+- Allow up to 120 seconds for controller writes and 10 seconds for each read. A failed or uncertain write triggers a readback without repeating the command.
+- Test the saved gateway connection in ioBroker Admin and distinguish read-only access, control access and an offline controller.
+- Restore legacy diagnostic states from optional gateway monitor blocks. Older gateways continue to work with their existing state coverage.
 
 ## License
 

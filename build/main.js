@@ -52,7 +52,18 @@ class BuderusLogamatic extends utils.Adapter {
         this.lastHotWaterTrace = '';
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
+    }
+    async onMessage(message) {
+        if (message.command !== 'testGateway' || !message.callback)
+            return;
+        // Never send the saved token to an address supplied in a message.
+        const config = this.config;
+        const reply = config.connectionType === 'api'
+            ? await api_device_1.ApiDevice.testConnection(config.apiUrl, config.apiToken)
+            : { error: 'invalidConfig' };
+        this.sendTo(message.from, message.command, reply, message.callback);
     }
     getEnabledCircuits(config) {
         const circuits = [];

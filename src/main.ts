@@ -26,7 +26,18 @@ class BuderusLogamatic extends utils.Adapter {
         super({ ...options, name: 'buderus-logamatic' });
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
+    }
+
+    private async onMessage(message: ioBroker.Message): Promise<void> {
+        if (message.command !== 'testGateway' || !message.callback) return;
+        // Never send the saved token to an address supplied in a message.
+        const config = this.config as unknown as AdapterConfig;
+        const reply = config.connectionType === 'api'
+            ? await ApiDevice.testConnection(config.apiUrl, config.apiToken)
+            : { error: 'invalidConfig' };
+        this.sendTo(message.from, message.command, reply, message.callback);
     }
 
     private getEnabledCircuits(config: AdapterConfig): number[] {

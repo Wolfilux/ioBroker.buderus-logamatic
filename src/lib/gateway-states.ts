@@ -1,6 +1,6 @@
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import { ApiSnapshot, canWriteApiSetting } from './api-device';
-import { apiBindingForState, mapApiIdentity, mapApiStates, supportedApiStateIds } from './api-mapping';
+import { apiBindingForState, diagnosticValues, mapApiIdentity, mapApiStates, supportedApiStateIds } from './api-mapping';
 import { gatewayPoints } from './api-points';
 import { StateDefinition } from './state-definitions';
 
@@ -91,6 +91,7 @@ export class GatewayStates {
         const metrics = catalog.metrics.map(p => ({ ...p, value: metricsById.get(JSON.stringify([p.circuit_id ?? null, p.key]))?.value }));
         const settings = catalog.settings.map(p => ({ ...p, value: settingsByKey.get(p.key)?.value }));
         const values = { ...mapApiStates(metrics, settings, this.circuits, identity?.model), ...identityStates };
+        const diagnostics = diagnosticValues(overview);
         const writes = new Map<string, Binding>();
         const ids = new Set<string>();
         const metadata = new Map<string, string>();
@@ -119,6 +120,12 @@ export class GatewayStates {
                     writes.set(id, { ...binding, revision: settingsByKey.get(binding.key)!.revision! });
                 }
                 if (writes.has(id) !== this.writes.has(id)) await this.adapter.extendObjectAsync(id, { common: { write: writes.has(id) } });
+            }
+            // Typed API values and missing readings take priority. Diagnostics
+            // can fill only read-only IDs and never create a write permission.
+            if (!caps.has(id) && !def.common.write && diagnostics[id] !== undefined) {
+                values[id] = diagnostics[id];
+                caps.add(id);
             }
             if (!caps.has(id)) continue;
             ids.add(id);

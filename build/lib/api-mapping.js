@@ -1,10 +1,46 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.diagnosticValues = diagnosticValues;
 exports.mapApiIdentity = mapApiIdentity;
 exports.mapApiStates = mapApiStates;
 exports.supportedApiStateIds = supportedApiStateIds;
 exports.apiBindingForState = apiBindingForState;
 const parser_1 = require("./parser");
+/** Reuse the direct parser for the bridge's optional, read-only monitor blocks. */
+function diagnosticValues(overview) {
+    const identity = overview.controller?.identity;
+    const address = identity?.address;
+    const stride = identity?.monitor_stride;
+    const blocks = overview.monitor_frames;
+    if (address === undefined || !Number.isInteger(address) || address < 0 || address > 15 ||
+        (stride !== 6 && stride !== 7) || !Array.isArray(blocks) || !blocks.length || blocks.length > 258)
+        return {};
+    const offsets = new Set();
+    const lines = [];
+    for (const raw of blocks) {
+        if (typeof raw !== 'string' || raw.length !== 20 ||
+            !/^ab[0-9a-f]{2}(?:84|87|88|89|8f|9b)[0-9a-f]{14}$/i.test(raw))
+            return {};
+        const block = Buffer.from(raw, 'hex');
+        if (block[1] !== address || block[3] % stride !== 0)
+            return {};
+        // The direct parser indexes contiguous bytes, including on seven-stride controllers.
+        block[3] = block[3] / stride * 6;
+        const offset = block.readUInt16BE(2);
+        if (offsets.has(offset))
+            return {};
+        offsets.add(offset);
+        lines.push(block.toString('hex'));
+    }
+    const values = (0, parser_1.parseTelegrams)(lines, []) ?? {};
+    // Do not infer zero faults from an incomplete error log.
+    if (![0, 6, 12, 18, 24, 30, 36].every(i => offsets.has(0x8700 + i))) {
+        for (const field of ['rawHex', 'nonZeroCodes', 'activeCount', 'activeMessages']) {
+            delete values['errorProtocol.' + field];
+        }
+    }
+    return values;
+}
 const numeric = v => typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 const onOff = value => {
     if (value === true || value === 1)

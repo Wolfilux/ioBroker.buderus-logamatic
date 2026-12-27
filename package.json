@@ -1,6 +1,6 @@
 {
   "name": "iobroker.buderus-logamatic",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Buderus Logamatic adapter for ioBroker with 3964r and gateway API support",
   "author": {
     "name": "Wolfilux"

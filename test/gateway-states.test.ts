@@ -3,7 +3,7 @@ import * as assert from 'assert';
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import type { ApiSnapshot } from '../src/lib/api-device';
 import { API_MISSING_STATES, GatewayStates } from '../src/lib/gateway-states';
-import { STATE_DEFINITIONS } from '../src/lib/state-definitions';
+import { adapterStateDefinitions, STATE_DEFINITIONS } from '../src/lib/state-definitions';
 
 const mode = 'hotWater.circulationMode';
 const apiMode = 'api.settings.circulation.mode';
@@ -71,6 +71,53 @@ describe('Gateway state publication', () => {
         db = new MemoryAdapter();
         publisher = new GatewayStates(db as unknown as AdapterInstance, [], defs);
         await publisher.initialize();
+    });
+
+    it('publishes diagnostic blocks for the identified address and clears them on an older gateway', async () => {
+        const diagnostics = adapterStateDefinitions([5]).filter(d =>
+            /^(errorProtocol|configuration|hotWater|boiler)\./.test(d.id));
+        for (const d of diagnostics) db.objects.set(d.id, {
+            type: 'state', common: { ...d.common, write: false }, native: {},
+        });
+        publisher = new GatewayStates(db as unknown as AdapterInstance, [5], diagnostics);
+        await publisher.initialize();
+        const s = snapshot();
+        const identity = { model: '4211', address: 7, monitor_stride: 7 };
+        s.overview.controller = { identity };
+        Object.assign(s.overview, { monitor_frames: [
+            'ab078407001101000000', 'ab07890e050000000000', 'ab07882a810000000000',
+            ...['00', '07', '0e', '15', '1c', '23', '2a'].map(off =>
+                'ab0787' + off + (off === '00' ? '040000000000' : '000000000000')),
+        ] });
+        await publisher.update(s);
+        assert.strictEqual(db.values.get('hotWater.programCode')?.val, 1);
+        assert.strictEqual(db.values.get('configuration.slot1ErrorCode')?.val, 5);
+        assert.strictEqual(db.values.get('boiler.operation2Flag7')?.val, true);
+        assert.strictEqual(db.values.get('errorProtocol.activeCount')?.val, 1);
+        assert.strictEqual(db.values.get(mode)?.val, 'AUTO');
+        assert.strictEqual(publisher.command('hotWater.programCode', 0), undefined);
+        assert.ok(!JSON.parse(String(db.values.get(API_MISSING_STATES)?.val)).includes(missingRaw));
+        s.overview.monitor_frames = ['ab078700040000000000'];
+        await publisher.update(s);
+        assert.strictEqual(db.values.get('errorProtocol.byte00')?.val, 4);
+        assert.deepStrictEqual(db.values.get('errorProtocol.activeCount'), unavailable);
+        assert.deepStrictEqual(db.values.get('errorProtocol.activeMessages'), unavailable);
+        await publisher.update(snapshot());
+        assert.deepStrictEqual(db.values.get('hotWater.programCode'), unavailable);
+        assert.deepStrictEqual(db.values.get('errorProtocol.activeCount'), unavailable);
+    });
+
+    it('rejects malformed, duplicate, foreign and parameter blocks without losing API data', async () => {
+        const identity = { model: '4211', address: 0, monitor_stride: 6 };
+        const good = 'ab008406000201000000';
+        for (const bad of [good, 'ab018406000200000000', 'a9008406000200000000', 'ab008407112233445566', 'ab00', null]) {
+            const s = snapshot();
+            s.overview.controller = { identity };
+            Object.assign(s.overview, { monitor_frames: [good, bad] });
+            await publisher.update(s);
+            assert.deepStrictEqual(db.values.get(missingRaw), unavailable);
+            assert.strictEqual(db.values.get(mode)?.val, 'AUTO');
+        }
     });
 
     it('serves both state names and writes using the revision published to ioBroker', async () => {
